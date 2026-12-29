@@ -1,0 +1,14 @@
+.gradle/
+.kotlin/
+build/
+local.properties
+.idea/
+*.apk
+
+# Secrets: never commit signing keys or passwords
+keystore.properties
+*.jks
+*.keystore
+*.p12
+*.pem
+.env*

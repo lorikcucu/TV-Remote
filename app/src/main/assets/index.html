@@ -1,0 +1,463 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+<meta name="theme-color" content="#15161d">
+<title>TV Remote</title>
+<style>
+  /* The same colours are in Look.kt for the TV. Each job has its own, like a TV remote's coloured keys. */
+  :root {
+    --background: #15161d; --text: #fff; --quiet: #b4b7c6; --key: #2a2c39; --line: #3d4052; --pad: #1d1f2a;
+    --green: #2fb457; --on-green: #04210d; --red: #d2353b; --blue: #2f68dc; --yellow: #f5c02b; --on-yellow: #2b1f00;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  [hidden] { display: none !important; }
+  html, body { height: 100%; margin: 0; overscroll-behavior: none; }
+  body {
+    display: flex; flex-direction: column; gap: 10px;
+    height: 100dvh; max-width: 720px; margin: auto;
+    padding: max(10px, env(safe-area-inset-top)) 12px max(12px, env(safe-area-inset-bottom));
+    background: var(--background); color: var(--text); font: 16px system-ui, sans-serif;
+  }
+  button, input {
+    font: inherit; color: inherit; min-height: 48px; border-radius: 12px;
+    border: 1px solid var(--line); background: var(--key); padding: 0 14px; min-width: 0;
+  }
+  input::placeholder { color: var(--quiet); opacity: 1; }
+  button { user-select: none; -webkit-user-select: none; touch-action: manipulation; }
+  button[aria-pressed=true] { background: var(--blue); }
+  .green, [data-group=web][aria-pressed=true] { background: var(--green); border-color: var(--green); color: var(--on-green); font-weight: 600; }
+  .red { background: var(--red); border-color: var(--red); font-weight: 600; }
+  .yellow, [data-group=keyboard][aria-pressed=true] { background: var(--yellow); border-color: var(--yellow); color: var(--on-yellow); font-weight: 600; }
+  [data-group] { border-width: 2px; font-weight: 600; }
+  [data-group=keyboard] { border-color: var(--yellow); }
+  [data-group=web] { border-color: var(--green); }
+  [data-group=tv] { border-color: var(--blue); }
+  button:active { filter: brightness(1.35); }
+  :focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
+  .row { display: flex; gap: 8px; }
+  .row > * { flex: 1; min-width: 0; }
+  .row > .fixed { flex: none; }
+  .row > #open { padding: 0 14px; }
+  .row > button { padding: 0 4px; white-space: nowrap; }
+  #status { min-height: 1.4em; margin: 0; text-align: center; color: var(--quiet); font-size: 14px; }
+  #pad, #arrows { flex: 1; min-height: 120px; border-radius: 20px; }
+  #pad {
+    display: grid; place-content: center; text-align: center; padding: 16px;
+    border: 2px solid var(--line); background: var(--pad); color: var(--quiet);
+    touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
+  }
+  #pad.held { border-color: var(--yellow); }
+  #more, .group { display: flex; flex-direction: column; gap: 8px; }
+  #page button:disabled { opacity: .4; }
+  #address { flex: 1; text-align: left; font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  #star { min-width: 48px; color: var(--yellow); }
+  #star[aria-pressed=true] { background: var(--key); }
+  #done { display: none; }
+  /* Leaves room for the touchpad while the phone's keyboard is open. */
+  #remote:has(#text:focus) #more, #remote:has(#keys:focus) :is(#send, #groups, #bottom) { display: none; }
+  #remote:has(#keys:focus) #done { display: block; }
+  #arrows { display: grid; grid: repeat(3, 1fr) / repeat(3, 1fr); gap: 8px; }
+  #arrows button { font-size: 24px; padding: 0; }
+  #arrows .up { grid-area: 1 / 2; } #arrows .left { grid-area: 2 / 1; } #arrows .ok { grid-area: 2 / 2; }
+  #arrows .right { grid-area: 2 / 3; } #arrows .down { grid-area: 3 / 2; }
+  #pair { margin: auto; width: min(320px, 100%); display: grid; gap: 12px; text-align: center; }
+  #pin { font-size: 28px; letter-spacing: .3em; text-align: center; }
+  #remote { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 10px; }
+</style>
+</head>
+<body>
+<p id="status" role="status">Connecting…</p>
+
+<form id="pair" hidden>
+  <p>Open <b>TV Remote</b> on the TV and enter the PIN it shows.</p>
+  <input id="pin" aria-label="PIN" inputmode="numeric" autocomplete="off" maxlength="6" pattern="[0-9]{6}" required>
+  <button class="green">Pair</button>
+</form>
+
+<main id="remote" hidden>
+  <form id="send" class="row">
+    <input id="text" aria-label="Link or text" placeholder="Paste a link or search" autocomplete="off" autocapitalize="off" enterkeyhint="go">
+    <button class="fixed green" id="open">Open</button>
+  </form>
+  <div id="pad">Move: one finger<br>Click: tap<br>Scroll: two fingers<br>Drag: hold, then move</div>
+  <div id="arrows" hidden>
+    <button class="up" data-key="up" data-repeat aria-label="Up">▲</button>
+    <button class="left" data-key="left" data-repeat aria-label="Left">◀</button>
+    <button class="ok green" data-key="ok">OK</button>
+    <button class="right" data-key="right" data-repeat aria-label="Right">▶</button>
+    <button class="down" data-key="down" data-repeat aria-label="Down">▼</button>
+  </div>
+  <div id="more" hidden>
+    <div class="row" id="groups">
+      <button data-group="keyboard" aria-pressed="false">Keyboard</button>
+      <button data-group="web" aria-pressed="true">Browser</button>
+      <button data-group="tv" aria-pressed="false">TV</button>
+    </div>
+    <div id="keyboard" class="group" hidden>
+      <div class="row">
+        <input id="keys" aria-label="Type on the TV" placeholder="Type here, it appears on the TV" maxlength="1000" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="enter">
+        <button id="hide" class="fixed" aria-pressed="false">Hide</button>
+      </div>
+      <div class="row">
+        <button data-key="erase" data-repeat aria-label="Erase">⌫</button>
+        <button data-key="enter" aria-label="Enter">⏎</button>
+        <button data-key="esc">Esc</button>
+        <button id="done">Done</button>
+      </div>
+    </div>
+    <div id="web" class="group">
+      <div id="page" class="group" hidden>
+        <div class="row">
+          <button id="address" aria-label="Edit the address"></button>
+          <button id="star" class="fixed" data-page="star" aria-label="Save to the start page" aria-pressed="false">☆</button>
+        </div>
+        <div class="row">
+          <button id="back" data-page="back" aria-label="Previous page">◀</button>
+          <button id="forward" data-page="forward" aria-label="Next page">▶</button>
+          <button id="reload" data-page="reload" aria-label="Reload">⟳</button>
+          <button data-page="zoomout" aria-label="Zoom out">−</button>
+          <button data-page="zoomin" aria-label="Zoom in">+</button>
+        </div>
+      </div>
+      <div class="row">
+        <button id="desktop" data-page="desktop" aria-pressed="false">Desktop</button>
+        <button class="green" data-page="start">Start page</button>
+      </div>
+    </div>
+    <div id="tv" class="group" hidden>
+      <div class="row">
+        <button data-key="home">Home</button>
+        <button data-key="play" aria-label="Play or pause">⏯</button>
+        <button data-key="voldown" data-repeat aria-label="Volume down">Vol−</button>
+        <button data-key="volup" data-repeat aria-label="Volume up">Vol+</button>
+      </div>
+      <button id="mode" aria-pressed="false">Arrows</button>
+    </div>
+  </div>
+  <div class="row" id="bottom">
+    <button class="red" data-key="back">Back</button>
+    <button id="toggle" class="yellow" aria-expanded="false" aria-controls="more">More</button>
+  </div>
+</main>
+
+<script>
+'use strict';
+const $ = (id) => document.getElementById(id);
+const pad = $('pad');
+const store = {
+  get token() { try { return localStorage.token || ''; } catch { return ''; } },
+  set token(value) { try { localStorage.token = value; } catch { /* private tab: pair again next time */ } },
+};
+
+// ---- Connection -------------------------------------------------------------------------
+let socket = null;
+let paired = false;
+let retryTimer = 0;
+let statusTimer = 0;
+let lastUse = 0;
+let lastSent = 0;
+let scannedPin = /^#\d{6}$/.test(location.hash) ? location.hash.slice(1) : ''; // from the TV's QR code
+if (scannedPin) history.replaceState(null, '', '/');
+
+function say(text, forMs) {
+  clearTimeout(statusTimer);
+  $('status').textContent = text;
+  if (forMs) statusTimer = setTimeout(() => { $('status').textContent = paired ? 'Connected' : ''; }, forMs);
+}
+function show(name) {
+  $('pair').hidden = name !== 'pair';
+  $('remote').hidden = name !== 'remote';
+}
+function send(message) {
+  if (socket?.readyState !== WebSocket.OPEN) return false;
+  socket.send(message);
+  lastSent = performance.now();
+  return true;
+}
+function connect() {
+  clearTimeout(retryTimer);
+  if (document.hidden || (socket && socket.readyState <= WebSocket.OPEN)) return;
+  const current = socket = new WebSocket(`ws://${location.host}/ws`);
+  current.onopen = () => send('token ' + store.token);
+  current.onmessage = ({ data }) => { if (socket === current) receive(data); };
+  current.onclose = () => {
+    if (socket !== current) return;
+    socket = null;
+    paired = false;
+    resetPad();
+    say('Looking for the TV…');
+    retryTimer = setTimeout(connect, 1000);
+  };
+}
+function receive(data) {
+  const cut = data.indexOf(' ');
+  const command = cut < 0 ? data : data.slice(0, cut);
+  const value = cut < 0 ? '' : data.slice(cut + 1);
+  if (command === 'ok') {
+    paired = true;
+    store.token = value;
+    show('remote');
+    say('Connected');
+  } else if (command === 'pin' && scannedPin) {
+    send('pin ' + scannedPin);
+    scannedPin = '';
+  } else if (command === 'pin') {
+    show('pair');
+    say(value);
+    $('pin').value = '';
+    $('pin').focus();
+  } else if (command === 'nofield') {
+    clearKeys();
+    say('Click a text field on the TV first', 3000);
+  } else if (command === 'say') {
+    say(value, 3000);
+  } else if (command === 'page') {
+    showPage(value);
+  }
+}
+let pageUrl = '';
+// The page in TV Remote's own browser, or nothing while it is not on the TV's screen.
+function showPage(value) {
+  $('page').hidden = !value;
+  const [flags = '', url = '', title = ''] = value.split('\t');
+  const [loading, canGoBack, canGoForward, saved, desktop] = [...flags].map((flag) => flag === '1');
+  pageUrl = url;
+  $('address').textContent = [title, url.replace(/^https?:\/\/(www\.)?/, '')].filter(Boolean).join(' · ');
+  $('address').disabled = $('star').disabled = $('reload').disabled = !url;
+  $('back').disabled = !canGoBack;
+  $('forward').disabled = !canGoForward;
+  $('reload').textContent = loading ? '✕' : '⟳';
+  $('reload').setAttribute('aria-label', loading ? 'Stop' : 'Reload');
+  $('star').textContent = saved ? '★' : '☆';
+  $('star').setAttribute('aria-pressed', !!saved);
+  $('desktop').setAttribute('aria-pressed', !!desktop);
+}
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) { resetPad(); socket?.close(); } else connect();
+});
+// The TV's Wi-Fi dozes between messages, which makes the cursor lag. Keep it awake while in use.
+setInterval(() => {
+  const now = performance.now();
+  if (now - lastSent > (now - lastUse < 20000 ? 60 : 5000)) send('p');
+}, 60);
+document.addEventListener('pointerdown', () => { lastUse = performance.now(); send('p'); }, true);
+
+// ---- Touchpad ---------------------------------------------------------------------------
+const TAP_MS = 250, HOLD_MS = 450, SLOP = 8, SCROLL_SPEED = 3;
+const fingers = new Map();
+let moved = false, most = 0, downAt = 0, holdTimer = 0, wheelTimer = 0;
+let dragging = false, scrolling = false;
+let moveX = 0, moveY = 0, scrollX = 0, scrollY = 0, frame = 0, lastMove = 0;
+
+function flush() {
+  cancelAnimationFrame(frame);
+  frame = 0;
+  if (moveX || moveY) send(`m ${moveX.toFixed(1)} ${moveY.toFixed(1)}`);
+  if (scrollX || scrollY) send(`s ${scrollX.toFixed(1)} ${scrollY.toFixed(1)}`);
+  moveX = moveY = scrollX = scrollY = 0;
+}
+function schedule() {
+  lastUse = performance.now();
+  frame ||= requestAnimationFrame(flush);
+}
+// Slow movements stay precise; fast ones cross the whole screen.
+function move(dx, dy, time) {
+  const elapsed = Math.min(50, Math.max(4, time - lastMove));
+  lastMove = time;
+  const speed = Math.hypot(dx, dy) / elapsed;
+  const gain = 1.3 + 3.2 * Math.min(1, speed / 1.6);
+  moveX += dx * gain;
+  moveY += dy * gain;
+  schedule();
+}
+function startDrag() {
+  flush();
+  dragging = true;
+  pad.classList.add('held');
+  navigator.vibrate?.(15);
+  send('d');
+}
+function endGesture() {
+  flush();
+  if (dragging) send('u');
+  if (scrolling) send('e');
+  dragging = scrolling = false;
+  pad.classList.remove('held');
+}
+function resetPad() {
+  clearTimeout(holdTimer);
+  clearTimeout(wheelTimer);
+  endGesture();
+  fingers.clear();
+  most = 0;
+}
+pad.addEventListener('contextmenu', (event) => event.preventDefault());
+pad.addEventListener('pointerdown', (event) => {
+  event.preventDefault();
+  // Typing can go on after choosing another field with the mouse.
+  if (document.activeElement !== keys) document.activeElement?.blur();
+  pad.setPointerCapture(event.pointerId);
+  if (event.pointerType === 'mouse' && event.button !== 0) return;
+  fingers.set(event.pointerId, { x: event.clientX, y: event.clientY, startX: event.clientX, startY: event.clientY });
+  clearTimeout(holdTimer);
+  if (fingers.size === 1) {
+    moved = false;
+    most = 1;
+    downAt = lastMove = event.timeStamp;
+    holdTimer = setTimeout(() => { if (!moved && fingers.size === 1) startDrag(); }, HOLD_MS);
+  } else {
+    most = Math.max(most, fingers.size);
+  }
+});
+pad.addEventListener('pointermove', (event) => {
+  const finger = fingers.get(event.pointerId);
+  if (!finger) {
+    if (event.pointerType === 'mouse') move(event.movementX, event.movementY, event.timeStamp);
+    return;
+  }
+  const dx = event.clientX - finger.x;
+  const dy = event.clientY - finger.y;
+  if (!moved && !dragging) {
+    if (Math.hypot(event.clientX - finger.startX, event.clientY - finger.startY) < SLOP) return;
+    moved = true;
+    clearTimeout(holdTimer);
+    if (event.pointerType === 'mouse') startDrag();
+  }
+  finger.x = event.clientX;
+  finger.y = event.clientY;
+  if (dragging || most === 1) {
+    if (fingers.size === 1) move(dx, dy, event.timeStamp);
+  } else if (fingers.size === 2) {
+    scrolling = true;
+    scrollX += (dx / 2) * SCROLL_SPEED;
+    scrollY += (dy / 2) * SCROLL_SPEED;
+    schedule();
+  }
+});
+function lift(event) {
+  if (!fingers.delete(event.pointerId)) return;
+  clearTimeout(holdTimer);
+  if (event.type === 'pointerup' && most === 1 && !moved && !dragging && event.timeStamp - downAt < Math.max(TAP_MS, HOLD_MS)) {
+    flush();
+    send('t');
+    clearKeys(); // it may have chosen another field
+  }
+  if (scrolling && fingers.size < 2) endGesture();
+  if (!fingers.size) endGesture();
+}
+pad.addEventListener('pointerup', lift);
+pad.addEventListener('pointercancel', lift);
+pad.addEventListener('wheel', (event) => {
+  event.preventDefault();
+  const unit = event.deltaMode === 1 ? 30 : 1;
+  scrolling = true;
+  scrollX -= event.deltaX * unit;
+  scrollY -= event.deltaY * unit;
+  schedule();
+  clearTimeout(wheelTimer);
+  wheelTimer = setTimeout(endGesture, 150);
+}, { passive: false });
+
+// ---- Buttons, links and typing ----------------------------------------------------------
+for (const button of document.querySelectorAll('[data-key]')) {
+  let timer = 0;
+  let touched = false;
+  const press = () => send('k ' + button.dataset.key);
+  const stop = () => clearTimeout(timer);
+  button.addEventListener('pointerdown', (event) => {
+    if (event.button !== 0) return;
+    touched = true;
+    press();
+    if (!('repeat' in button.dataset)) return;
+    const again = () => { press(); timer = setTimeout(again, 120); };
+    timer = setTimeout(again, 450);
+  });
+  for (const name of ['pointerup', 'pointercancel', 'pointerleave']) button.addEventListener(name, stop);
+  button.addEventListener('contextmenu', (event) => event.preventDefault());
+  button.addEventListener('click', (event) => {
+    // Keyboard presses only. A browser may report a tap's click the same way, which would press twice.
+    if (event.detail === 0 && !touched) press();
+    touched = false;
+  });
+}
+for (const button of document.querySelectorAll('[data-page]')) {
+  button.addEventListener('click', () => send('b ' + button.dataset.page));
+}
+$('address').addEventListener('click', () => {
+  $('text').value = pageUrl;
+  $('text').focus();
+});
+$('pair').addEventListener('submit', (event) => {
+  event.preventDefault();
+  send('pin ' + $('pin').value);
+});
+$('send').addEventListener('submit', (event) => {
+  event.preventDefault();
+  const value = $('text').value.trim();
+  if (value && send('o ' + value)) { $('text').value = ''; $('text').blur(); }
+});
+// ---- Phone keyboard ---------------------------------------------------------------------
+// Sends each change as it is typed: how many characters to erase, then the new ones. Comparing the whole
+// text also covers swiping, suggestions and corrections.
+const keys = $('keys');
+let typed = '';
+function clearKeys() { keys.value = typed = ''; }
+keys.addEventListener('input', () => {
+  const now = keys.value;
+  let same = 0;
+  while (same < typed.length && same < now.length && typed[same] === now[same]) same++;
+  if (/[\uD800-\uDBFF]/.test(now[same - 1] || '')) same--; // never splits an emoji
+  if (send(`r ${typed.length - same} ${now.slice(same)}`)) typed = now;
+  else keys.value = typed;
+});
+keys.addEventListener('keydown', (event) => {
+  if (event.key !== 'Enter' || event.isComposing) return;
+  event.preventDefault();
+  send('k enter');
+  clearKeys();
+});
+// Keeps the phone's keyboard open while its buttons are used.
+for (const button of $('keyboard').querySelectorAll('button')) {
+  button.addEventListener('mousedown', (event) => event.preventDefault());
+}
+$('keyboard').querySelector('[data-key=erase]').addEventListener('pointerdown', clearKeys);
+$('keyboard').querySelector('[data-key=enter]').addEventListener('pointerdown', clearKeys);
+$('done').addEventListener('click', () => keys.blur());
+$('hide').addEventListener('click', () => {
+  const hidden = keys.type === 'text';
+  keys.type = hidden ? 'password' : 'text';
+  $('hide').textContent = hidden ? 'Show' : 'Hide';
+  $('hide').setAttribute('aria-pressed', hidden);
+});
+for (const button of document.querySelectorAll('[data-group]')) {
+  button.addEventListener('click', () => {
+    for (const other of document.querySelectorAll('[data-group]')) {
+      other.setAttribute('aria-pressed', other === button);
+      $(other.dataset.group).hidden = other !== button;
+    }
+    if (button.dataset.group === 'keyboard') keys.focus();
+  });
+}
+
+$('mode').addEventListener('click', () => {
+  const arrows = $('arrows').hidden;
+  $('arrows').hidden = !arrows;
+  pad.hidden = arrows;
+  $('mode').setAttribute('aria-pressed', arrows);
+});
+$('toggle').addEventListener('click', () => {
+  const open = $('more').hidden;
+  $('more').hidden = !open;
+  $('toggle').setAttribute('aria-expanded', open);
+  // The button that brings the touchpad back is in here.
+  if (!open && pad.hidden) $('mode').click();
+});
+// Ready to paste over whatever is in the box.
+$('text').addEventListener('focus', () => $('text').select());
+
+connect();
+</script>
+</body>
+</html>

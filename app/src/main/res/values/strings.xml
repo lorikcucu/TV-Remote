@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">TV Remote</string>
+    <string name="service_description">Lets paired phones move a cursor, tap, scroll, type and open links on this TV. It cannot read the screen.</string>
+</resources>

@@ -31,6 +31,8 @@ A small browser that uses the TV's own web engine, Android System WebView.
 - **The start page** keeps the pages you saved, with their names and icons. It works with the TV's own remote too.
 - **Desktop** lays a page out as on a computer, and zoom then works as in a computer's browser. The corner of the TV shows the level.
 - **Full screen:** **Esc** or **Back** leaves it. Esc never leaves the page.
+- **Fix slow videos** is for TVs, such as some from TCL, where a video drops to about one picture a second while the sound goes on.
+  It is off at first; see [Slow videos](#slow-videos).
 
 It has no tabs, downloads or ad blocking, and it does not open a site with an invalid security certificate. If sites look broken,
 update Android System WebView in the TV's app store.
@@ -41,6 +43,17 @@ update Android System WebView in the TV's app store.
 | A video file (`.mp4`, `.mkv`, `.m3u8`…) | VLC |
 | Any other link | TV Remote's browser |
 | Other text | A Google search |
+
+### Slow videos
+
+If videos stutter in TV Remote's browser but the sound is fine:
+
+1. Open the browser's start page and choose **Fix slow videos**. It now says **on (after a TV restart)**.
+2. Restart the TV: **Settings › System › Restart**, on some TVs under **Device Preferences › About**. Or unplug it for 10 seconds.
+3. Open the start page again. **Fix slow videos: on** means it is working.
+
+Closing TV Remote or pressing the power button is not enough, because the app keeps running in the background. Turning the fix off
+again needs a restart too. While it is on, 4K videos may look less sharp and HDR may be lost, so leave it off if videos play well.
 
 ## Where clicking works
 

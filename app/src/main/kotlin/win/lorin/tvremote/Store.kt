@@ -8,12 +8,14 @@ object Store {
     private const val PHONES = "phones"
     private const val BOOKMARKS = "bookmarks"
     private const val DESKTOP = "desktop"
+    private const val FIX_SLOW_VIDEO = "fixSlowVideo"
 
     @Volatile
     private var pairing: Pairing? = null
 
+    // There is no application context yet while the app itself is being set up.
     fun prefs(context: Context) =
-        context.applicationContext.getSharedPreferences("remote", Context.MODE_PRIVATE)
+        (context.applicationContext ?: context).getSharedPreferences("remote", Context.MODE_PRIVATE)
 
     fun bookmarks(context: Context): Bookmarks = prefs(context).let { prefs ->
         Bookmarks(
@@ -27,6 +29,11 @@ object Store {
     fun desktopSite(context: Context) = prefs(context).getBoolean(DESKTOP, false)
 
     fun setDesktopSite(context: Context, on: Boolean) = prefs(context).edit().putBoolean(DESKTOP, on).apply()
+
+    /** Off unless someone turns it on; see App. */
+    fun fixSlowVideo(context: Context) = prefs(context).getBoolean(FIX_SLOW_VIDEO, false)
+
+    fun setFixSlowVideo(context: Context, on: Boolean) = prefs(context).edit().putBoolean(FIX_SLOW_VIDEO, on).apply()
 
     /** Shared by the service, which checks PINs, and the screen, which shows them. */
     @Synchronized

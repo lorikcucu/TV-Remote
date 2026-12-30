@@ -19,6 +19,7 @@ Before opening a pull request, run:
 - `WebServer`, `Pairing`, `Links`: plain Kotlin with no Android code, covered by the unit tests
 - `Cursor`: the arrow on screen
 - `BrowserActivity`, `Covers`: the built-in browser, its start page and error message
+- `App`: the browser's fix for slow videos
 - `Look`: the colours of the TV screens; the phone page has the same ones
 - `WindowMouse`: clicking and scrolling in the app's own windows, including the pop-ups websites open
 - `Icons`: the icons of the saved pages

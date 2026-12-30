@@ -2,6 +2,7 @@ package win.lorin.tvremote
 
 import android.annotation.SuppressLint
 import android.app.Activity
+import android.app.AlertDialog
 import android.graphics.drawable.BitmapDrawable
 import android.text.TextUtils
 import android.view.Gravity
@@ -50,7 +51,7 @@ abstract class Cover(activity: Activity) : ScrollView(activity) {
     protected fun dp(size: Int) = (size * density).toInt()
 }
 
-/** The browser's first screen: the saved pages, and a way to clear browsing data. */
+/** The browser's first screen: the saved pages, a way to clear browsing data, and a fix for slow videos. */
 @SuppressLint("ViewConstructor") // only made in code
 class StartPage(
     activity: Activity,
@@ -75,8 +76,36 @@ class StartPage(
             })
         })
         button("Clear browsing data", Look.Key.QUIET, clearData)
+        add(slowVideoButton())
         val version = WebView.getCurrentWebViewPackage()?.versionName ?: "(unknown version)"
         text("Web engine: Android System WebView $version. If sites look broken, update it in the TV's app store.", 14f, Look.quietText)
+    }
+
+    private fun slowVideoButton() = Look.button(context, slowVideoLabel(), Look.Key.QUIET) {}.apply {
+        setOnClickListener {
+            Store.setFixSlowVideo(context, !Store.fixSlowVideo(context))
+            text = slowVideoLabel()
+            if (slowVideoNeedsRestart()) explainRestart()
+        }
+    }
+
+    private fun slowVideoLabel() = "Fix slow videos: " + (if (Store.fixSlowVideo(context)) "on" else "off") +
+        if (slowVideoNeedsRestart()) " (after a TV restart)" else ""
+
+    private fun slowVideoNeedsRestart() = Store.fixSlowVideo(context) != App.fixingSlowVideo
+
+    private fun explainRestart() {
+        val on = Store.fixSlowVideo(context)
+        AlertDialog.Builder(context)
+            .setTitle("Restart the TV to turn this " + if (on) "on" else "off")
+            .setMessage(
+                "In the TV's settings, choose System › Restart. On some TVs it is under Device Preferences › About.\n\n" +
+                    "Or unplug the TV, wait 10 seconds and plug it in again.\n\n" +
+                    "Closing TV Remote or pressing the power button is not enough: the app keeps running." +
+                    if (on) "\n\nWhile this is on, 4K videos may look less sharp and HDR may be lost." else "",
+            )
+            .setPositiveButton("OK", null)
+            .show()
     }
 
     // All the same colour, so that the icons are what tells the pages apart.

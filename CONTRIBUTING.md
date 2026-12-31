@@ -22,8 +22,9 @@ Before opening a pull request, run:
 - `App`: the browser's fix for slow videos
 - `Look`: the colours of the TV screens; the phone page has the same ones
 - `WindowMouse`: clicking and scrolling in the app's own windows, including the pop-ups websites open
+- `RemoteMouse`: the TV's own remote as a mouse on web pages
 - `Icons`: the icons of the saved pages
-- `PageState`, `Bookmarks`, `DesktopSite`, `Zoom`: the browser's plain Kotlin parts, also unit-tested
+- `PageState`, `Bookmarks`, `DesktopSite`, `Zoom`, `Glide`: the browser's plain Kotlin parts, also unit-tested
 - `Finger`: taps in other apps, on devices that allow them
 - `Opener`: picks the app for a link
 - `assets/index.html`: the phone page

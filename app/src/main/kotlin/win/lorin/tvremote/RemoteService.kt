@@ -34,9 +34,10 @@ class RemoteService : AccessibilityService() {
         1, 1, 0, TimeUnit.SECONDS, LinkedBlockingQueue(), ThreadPoolExecutor.DiscardPolicy(),
     )
     private var page: PageState? = null // null while our own browser is not on screen
-    private var cursor: Cursor? = null
+    var cursor: Cursor? = null
+        private set
     private var server: WebServer? = null
-    private var owner: WebServer.Client? = null // the phone that is dragging or scrolling
+    private var owner: Any? = null // the phone, or the TV's own remote, that is dragging or scrolling
 
     private var pressed: WindowMouse? = null // our own window that is being dragged in
     private var scrolling: WindowMouse? = null // our own window that is being scrolled
@@ -162,7 +163,8 @@ class RemoteService : AccessibilityService() {
         if (open != null) open.command(name) else if (name == "start") opener.openStartPage()
     }
 
-    private fun pointer(client: WebServer.Client, command: String, value: String) {
+    /** Moves, clicks, drags or scrolls for a phone or the TV's own remote. Main thread only. */
+    fun pointer(client: Any, command: String, value: String = "") {
         val cursor = cursor ?: return
         if (owner != null && owner !== client) return
         val window = WindowMouse.current
@@ -199,7 +201,7 @@ class RemoteService : AccessibilityService() {
 
     /** One of our own windows is on screen, where clicking works on every TV. */
     private fun pointInWindow(
-        window: WindowMouse, cursor: Cursor, client: WebServer.Client, command: String, value: String,
+        window: WindowMouse, cursor: Cursor, client: Any, command: String, value: String,
     ) {
         when (command) {
             "m" -> {
@@ -237,7 +239,7 @@ class RemoteService : AccessibilityService() {
     private fun letGo() {
         pressed?.release(cursor?.x ?: 0f, cursor?.y ?: 0f)
         pressed = null
-        scrolling?.endScroll()
+        scrolling?.endScroll(glide = owner is WebServer.Client)
         scrolling = null
         owner = null
         cursor?.setPressed(false)

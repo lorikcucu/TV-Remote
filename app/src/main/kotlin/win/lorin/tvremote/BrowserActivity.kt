@@ -61,6 +61,9 @@ class BrowserActivity : Activity() {
     private val bookmarks by lazy { Store.bookmarks(this) }
     private val icons by lazy { Store.icons(this) }
     private val mouse by lazy { WindowMouse(this) }
+    private val remote by lazy { RemoteMouse(this) }
+
+    val isFullscreen get() = fullscreen != null
 
     @SuppressLint("SetJavaScriptEnabled") // it is a browser
     override fun onCreate(state: Bundle?) {
@@ -144,6 +147,18 @@ class BrowserActivity : Activity() {
         web.destroy()
         super.onDestroy()
     }
+
+    override fun dispatchKeyEvent(event: KeyEvent) = remote.key(event) || super.dispatchKeyEvent(event)
+
+    override fun onWindowFocusChanged(focused: Boolean) {
+        super.onWindowFocusChanged(focused)
+        if (!focused) remote.release()
+    }
+
+    /** Whether this key of the TV's remote works the mouse now. On our own screens the arrows go from button to button. */
+    fun takesMouse(key: Int) = !isCovered() && RemoteMouse.uses(key, typing = web.onCheckIsTextEditor())
+
+    private fun isCovered() = start.visibility == View.VISIBLE || error.visibility == View.VISIBLE
 
     private fun open(url: String) {
         target = url
@@ -316,7 +331,7 @@ class BrowserActivity : Activity() {
         if (visible == (view.visibility == View.VISIBLE)) return
         view.visibility = if (visible) View.VISIBLE else View.GONE
         // The TV remote's arrows must not reach a page that is covered.
-        val covered = start.visibility == View.VISIBLE || error.visibility == View.VISIBLE
+        val covered = isCovered()
         web.isFocusable = !covered
         web.isFocusableInTouchMode = !covered
         // Views that have not been laid out yet can't be selected, so this waits for that.

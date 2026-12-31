@@ -42,11 +42,12 @@ class WindowMouse(private val activity: Activity) {
         dragTo(scrollX, scrollY)
     }
 
-    fun endScroll() {
+    /** Without [glide] the page stops at once. */
+    fun endScroll(glide: Boolean) {
         if (!scrolling) return
         scrolling = false
         // A very short scroll would otherwise count as a tap on whatever is under the cursor.
-        touch(if (scrolled > slop * 2) MotionEvent.ACTION_UP else MotionEvent.ACTION_CANCEL, scrollX, scrollY)
+        touch(if (glide && scrolled > slop * 2) MotionEvent.ACTION_UP else MotionEvent.ACTION_CANCEL, scrollX, scrollY)
     }
 
     fun press(x: Float, y: Float) {

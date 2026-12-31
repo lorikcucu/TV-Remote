@@ -51,6 +51,16 @@ class Cursor(service: AccessibilityService) {
         if (Build.VERSION.SDK_INT >= 34) setCanPlayMoveAnimation(false)
     }
 
+    val isVisible get() = attached && view.visibility == View.VISIBLE
+
+    /** True when it can't go any further up (-1) or down (1). */
+    fun atEdge(direction: Int) = if (direction < 0) y <= 0f else y >= height - 1
+
+    fun center() {
+        x = width / 2
+        y = height / 2
+    }
+
     fun moveBy(dx: Float, dy: Float) {
         x = (x + dx).coerceIn(0f, width - 1)
         y = (y + dy).coerceIn(0f, height - 1)

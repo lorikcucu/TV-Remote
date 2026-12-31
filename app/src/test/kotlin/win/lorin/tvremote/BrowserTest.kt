@@ -72,6 +72,14 @@ class BrowserTest {
     }
 
     @Test
+    fun `a short press of an arrow is one step, and holding it speeds up to a limit`() {
+        assertEquals(0f, Glide.speed(150))
+        assertTrue(Glide.speed(200) > 0f)
+        assertTrue(Glide.speed(700) > Glide.speed(200))
+        assertEquals(Glide.speed(1_200), Glide.speed(60_000))
+    }
+
+    @Test
     fun `desktop user agent keeps the engine and drops Android`() {
         val own = "Mozilla/5.0 (Linux; Android 13; TV Box Build/T1; wv) AppleWebKit/537.36 (KHTML, like Gecko) " +
             "Version/4.0 Chrome/140.0.7339.51 Mobile Safari/537.36"

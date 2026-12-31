@@ -28,6 +28,9 @@ TV app hosts the page itself, so there is no phone app, no account and no server
 A small browser that uses the TV's own web engine, Android System WebView.
 
 - **You can click everything in it,** including drop-down lists and the messages websites open.
+- **The TV's own remote is a mouse too.** On a web page the arrows move the cursor, faster the longer you hold them, and scroll
+  at the top and bottom of the screen. OK clicks. In a full-screen video, OK clicks the middle once the cursor has faded out, so
+  you can pause without the phone. Some players only show their controls on the first press.
 - **The start page** keeps the pages you saved, with their names and icons. It works with the TV's own remote too.
 - **Desktop** lays a page out as on a computer, and zoom then works as in a computer's browser. The corner of the TV shows the level.
 - **Full screen:** **Esc** or **Back** leaves it. Esc never leaves the page.
